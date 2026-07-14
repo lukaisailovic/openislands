@@ -63,7 +63,9 @@ export function useIslandQuery(config: IslandConfig, enabled: boolean, range?: A
     queryKey: islandQueryKey(appId, config, range, select),
     queryFn: () => fetchJson(appId, config.dataset!, range, select),
     enabled: enabled && Boolean(config.dataset),
-    staleTime: 30_000,
+    staleTime: 60_000,
+    // Backup for silent/missed SSE: mounted tiles re-query when data is older than 60s.
+    refetchInterval: 60_000,
   });
 }
 
@@ -101,6 +103,7 @@ export function useDrilldownQuery(dataset: string, match: MatchPair[], enabled: 
     queryKey: ["drilldown", appId, dataset, ...match.flatMap((m) => [m.field, m.value])],
     queryFn: () => fetchDrilldown(appId, dataset, match),
     enabled: enabled && Boolean(dataset),
-    staleTime: 30_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 }
