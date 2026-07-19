@@ -131,9 +131,9 @@ Built-ins span metrics (`metric.kpi`, `metric.scorecard`), charts (`timeseries.l
 `category.combo`, `category.pie`, `waterfall.bars`, `divergence.bars`, `breakdown.treemap`, `correlation.scatter`,
 `distribution.heatmap`, `compare.radar`, `map.choropleth`, `funnel.steps`), gauges (`gauge.goal`,
 `gauge.rings`, `gauge.meter`), tables/feeds (`table.grid`, `timeline.feed`, `rank.list`,
-`status.grid`, `activity.calendar`), content (`note.card`, `source.doc`, `content.editor`), and input
-(`search.box`, `form.entry`). Prefer a built-in; an unknown type renders a placeholder until a custom
-renderer exists under `components/custom/`.
+`status.grid`, `activity.calendar`), content (`note.card`, `source.doc`, `content.editor`), input
+(`search.box`, `form.entry`), and boards (`board.kanban`). Prefer a built-in; an unknown type renders a
+placeholder until a custom renderer exists under `components/custom/`.
 
 ## Layout & sizing
 

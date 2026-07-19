@@ -548,6 +548,32 @@ export const FormEntry = z.object({
 }).describe("A data-entry form card bound to a manifest `action` — renders one typed input per action field, with a submit button in the bottom-right that inserts a row; the bound dataset's islands then refresh live. The human-facing mirror of the agent's runActions insert: it reuses the action's typing and so binds no dataset of its own.");
 export type FormEntry = z.infer<typeof FormEntry>;
 
+export const BoardKanban = z.object({
+  type: z.literal("board.kanban"),
+  ...baseFields,
+  dataset: z.string(),
+  key: z.string().describe("field uniquely identifying each card — used as the match key when moving a card via the bound update action"),
+  column: z.string().describe("field whose value places each row into a board column (e.g. status, stage)"),
+  titleField: z.string().describe("field shown as the card title"),
+  columns: z
+    .array(z.string())
+    .optional()
+    .describe("ordered column values to always show (including empty ones); omit to derive columns from distinct values in the data, in first-seen order. Values present in the data but missing here still appear after the listed ones so nothing is hidden"),
+  details: z
+    .array(z.string())
+    .optional()
+    .describe("optional extra fields shown on each card under the title; each must be a column of the dataset"),
+  action: z
+    .string()
+    .optional()
+    .describe("name of a manifest `actions` entry with mode `update` that persists a column move (match on `key`, set `column`); omit or set `readOnly` to disable moves"),
+  readOnly: z
+    .boolean()
+    .default(false)
+    .describe("disable drag/keyboard moves — a viewer only; default false when `action` is set"),
+}).describe("A full-bleed kanban board grouping rows into columns by a status/stage field — use for work queues, incidents, or pipeline stages. Pick this over `table.grid` / `status.grid` when cards should move between columns, and over `form.entry` when the interaction is reassigning an existing row rather than inserting one. Moving a card POSTs match+set through the bound update action; without `action` or with `readOnly`, the board is view-only.");
+export type BoardKanban = z.infer<typeof BoardKanban>;
+
 /**
  * The set of islands a drilldown may embed: every built-in except the two that
  * carry drilldowns themselves (those use their *base* shape here so a drilldown
@@ -625,6 +651,7 @@ export const BUILTIN_ISLAND_SCHEMAS = {
   "source.doc": SourceDoc,
   "content.editor": ContentEditor,
   "form.entry": FormEntry,
+  "board.kanban": BoardKanban,
 } as const;
 
 export type IslandType = keyof typeof BUILTIN_ISLAND_SCHEMAS;
@@ -642,6 +669,7 @@ export const ISLAND_MIN_SPAN: Record<IslandType, number> = {
   "note.card": 3,
   "content.editor": 6,
   "form.entry": 3,
+  "board.kanban": 6,
   "gauge.rings": 4,
   "gauge.goal": 2,
   "gauge.meter": 3,
@@ -680,6 +708,7 @@ export const ISLAND_MAX_SPAN: Record<IslandType, number> = {
   "note.card": 12,
   "content.editor": 12,
   "form.entry": 8,
+  "board.kanban": 12,
   "gauge.rings": 8,
   "gauge.goal": 8,
   "gauge.meter": 8,
@@ -717,6 +746,7 @@ export const ISLAND_DEFAULT_SPAN: Record<IslandType, number> = {
   "note.card": 6,
   "content.editor": 12,
   "form.entry": 5,
+  "board.kanban": 12,
   "gauge.rings": 5,
   "gauge.goal": 5,
   "gauge.meter": 4,
@@ -768,6 +798,7 @@ export const BuiltinIsland = z.discriminatedUnion("type", [
   SourceDoc,
   ContentEditor,
   FormEntry,
+  BoardKanban,
 ]);
 export type BuiltinIsland = z.infer<typeof BuiltinIsland>;
 

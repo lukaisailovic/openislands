@@ -26,6 +26,13 @@
         "detected_by": { "enum": ["alert", "customer", "oncall", "canary"] }
       }
     },
+    "move_incident": {
+      "dataset": "incidents", "mode": "update",
+      "description": "Move an incident between board columns (status)",
+      "fields": {
+        "status": { "enum": ["investigating", "monitoring", "resolved"] }
+      }
+    },
     "log_incident_update": {
       "dataset": "incident_updates", "mode": "insert",
       "description": "Append a status update to an incident; incident_id must match an existing incidents row",
@@ -144,6 +151,25 @@
           "stats": [ { "field": "duration_min", "label": "Duration", "unit": "min" } ],
           "footer": [ { "field": "version" }, { "field": "status", "pill": true }, { "field": "env" }, { "field": "author" } ],
           "details": [ { "field": "deploy_id", "label": "Deploy" } ] }
+      ]
+    },
+    {
+      "id": "incidents-board",
+      "title": "Incident board",
+      "icon": "list-bullets",
+      "islands": [
+        {
+          "type": "board.kanban",
+          "title": "Incidents",
+          "dataset": "incidents",
+          "key": "incident_id",
+          "column": "status",
+          "titleField": "title",
+          "columns": ["investigating", "monitoring", "resolved"],
+          "details": ["severity", "service"],
+          "action": "move_incident",
+          "span": 12
+        }
       ]
     },
     {

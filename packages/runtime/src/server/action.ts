@@ -3,6 +3,7 @@ import {
   actionFields,
   insertRows,
   readManifest,
+  updateRows,
   type ActionField,
   type RowError,
 } from "@openislands/compiler";
@@ -37,27 +38,62 @@ export async function resolveActionForm(projectDir: string, action: string): Pro
   }
 }
 
+export interface ActionSubmitOk {
+  ok: true;
+  checkpoint_id: string;
+  inserted?: number;
+  updated?: number;
+}
+
 export interface ActionSubmitResult {
   status: number;
-  body: { ok: true; inserted: number; checkpoint_id: string } | { ok: false; error?: string; errors?: RowError[] };
+  body: ActionSubmitOk | { ok: false; error?: string; errors?: RowError[] };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
- * Insert one row through an action — the human-facing mirror of the MCP
- * `run_action`, sharing `insertRows` so row validation, the history snapshot,
- * and the write itself are identical. A field-level failure returns the
- * per-field errors; any other failure (unknown action, unwritable dataset)
- * returns its message. Nothing is written unless every field validates.
+ * Run one action from the browser — insert (form.entry) or update (board.kanban
+ * card moves). Shares insertRows/updateRows with MCP so validation, history
+ * snapshot, and the write itself stay identical. Mode comes from the manifest
+ * action; the payload must match (row for insert, match+set for update).
  */
 export async function submitAction(projectDir: string, payload: unknown): Promise<ActionSubmitResult> {
-  const { action, row } = (payload ?? {}) as { action?: unknown; row?: unknown };
-  if (typeof action !== "string" || !action) return { status: 400, body: { ok: false, error: "missing 'action'" } };
-  if (typeof row !== "object" || row === null || Array.isArray(row)) {
-    return { status: 400, body: { ok: false, error: "'row' must be an object" } };
-  }
+  const body = isObject(payload) ? payload : {};
+  const action = typeof body.action === "string" ? body.action : "";
+  if (!action) return { status: 400, body: { ok: false, error: "missing 'action'" } };
+
   try {
-    const { inserted, checkpoint_id } = await insertRows(projectDir, action, [row]);
-    return { status: 200, body: { ok: true, inserted, checkpoint_id } };
+    const manifest = await readManifest(projectDir);
+    const spec = manifest.actions?.[action];
+    if (!spec) return { status: 404, body: { ok: false, error: `unknown action '${action}'` } };
+
+    if (spec.mode === "update") {
+      const match = body.match;
+      const set = body.set;
+      if (!isObject(match) || Object.keys(match).length === 0) {
+        return { status: 400, body: { ok: false, error: "update needs a non-empty 'match' object" } };
+      }
+      if (!isObject(set) || Object.keys(set).length === 0) {
+        return { status: 400, body: { ok: false, error: "update needs a non-empty 'set' object" } };
+      }
+      const { updated, checkpoint_id } = await updateRows(projectDir, action, match, set);
+      return { status: 200, body: { ok: true, updated, checkpoint_id } };
+    }
+
+    if (spec.mode === "insert") {
+      const row = body.row;
+      if (!isObject(row)) return { status: 400, body: { ok: false, error: "'row' must be an object" } };
+      const { inserted, checkpoint_id } = await insertRows(projectDir, action, [row]);
+      return { status: 200, body: { ok: true, inserted, checkpoint_id } };
+    }
+
+    return {
+      status: 400,
+      body: { ok: false, error: `action mode '${spec.mode}' is not supported over /api/action (use insert or update)` },
+    };
   } catch (err) {
     if (err instanceof ActionValidationError) return { status: 422, body: { ok: false, errors: err.errors } };
     return { status: 422, body: { ok: false, error: err instanceof Error ? err.message : String(err) } };

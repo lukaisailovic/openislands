@@ -52,6 +52,14 @@ export function islandSkeleton(type: string): Record<string, unknown> {
     "source.doc": { type, title: "Source", kind: "link", href: "https://" },
     "content.editor": { type, title: "Content", dir: "data/docs" },
     "form.entry": { type, title: "New form", action: "TODO" },
+    "board.kanban": {
+      type,
+      title: "Board",
+      dataset: "TODO",
+      key: "TODO",
+      column: "TODO",
+      titleField: "TODO",
+    },
   };
   return base[type] ?? { type, title: "New island" };
 }

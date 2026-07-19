@@ -50,6 +50,7 @@ const REGISTRY: Record<IslandType, IslandRenderer | null> = {
   "search.box": lazyIsland(() => import("./SearchBox.js"), "SearchBox"),
   "content.editor": lazyIsland(() => import("./ContentEditor.js"), "ContentEditor"),
   "form.entry": lazyIsland(() => import("./FormEntry.js"), "FormEntry"),
+  "board.kanban": lazyIsland(() => import("./BoardKanban.js"), "BoardKanban"),
 };
 
 export function registerIsland(type: IslandType, renderer: IslandRenderer): void {

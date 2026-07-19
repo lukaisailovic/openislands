@@ -188,6 +188,52 @@ runtime's file routes and fills the whole page, so it only means something insid
 is a full workspace bound to a `data/` tree with an editable CSV and the three virtual folders above.
 </Callout>
 
+## `board.kanban`
+
+**What it is.** A full-bleed kanban board that groups rows of a dataset into columns by a status or
+stage field. **When to use it:** work queues, incident triage, or any pipeline where cards move
+between columns. Pick it over [`table.grid`](/islands/tables-and-feeds#tablegrid) /
+[`status.grid`](/islands/metrics-and-gauges#statusgrid) when the main interaction is *moving* a row
+between stages, and over [`form.entry`](#formentry) when you're reassigning an existing row rather
+than inserting one.
+
+Cards show `titleField` plus optional `details` fields. Declared `columns` always render (even when
+empty); values present in the data but missing from `columns` still appear so nothing is hidden.
+Moving a card — HTML5 drag-and-drop or the per-card column select — POSTs `match` + `set` through
+the bound update [action](/data/actions) (match on `key`, set `column`), then the dataset refreshes
+live. Without `action`, or with `readOnly: true`, the board is view-only. Renders full-bleed like
+[`content.editor`](#contenteditor) (no ordinary island card chrome).
+
+```jsonc title="manifest.json"
+{
+  "type": "board.kanban",
+  "title": "Incidents",
+  "dataset": "incidents",
+  "key": "incident_id",
+  "column": "status",
+  "titleField": "title",
+  "columns": ["investigating", "monitoring", "resolved"],
+  "details": ["severity", "service"],
+  "action": "move_incident",
+  "span": 12
+}
+```
+
+**Key options.**
+
+- `dataset`, `key`, `column`, `titleField` — required. `key` is the row identity used in the update
+  match; `column` is the field that places a card; `titleField` is the card headline.
+- `columns` (optional): ordered column values to always show, including empty ones.
+- `details` (optional): extra dataset columns shown under each card title.
+- `action` (optional): a manifest action with `mode: "update"` on the same dataset. Omit (or set
+  `readOnly`) to disable moves.
+- `readOnly` (optional, default `false`): force a viewer.
+
+<Callout type="info" title="Note">
+There's no live preview for `board.kanban` here: moves write through the action path. See the
+operations example's Incidents board for a working setup.
+</Callout>
+
 ## `form.entry`
 
 **What it is.** A data-entry form card bound to a manifest [action](/data/actions). **When to use

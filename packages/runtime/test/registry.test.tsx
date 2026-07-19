@@ -19,6 +19,7 @@ import { MetricScorecard } from "../src/islands/MetricScorecard.js";
 import { NoteCard } from "../src/islands/NoteCard.js";
 import { RankList } from "../src/islands/RankList.js";
 import { SearchBox } from "../src/islands/SearchBox.js";
+import { BoardKanban } from "../src/islands/BoardKanban.js";
 import { StatusGrid } from "../src/islands/StatusGrid.js";
 import { TableGrid } from "../src/islands/TableGrid.js";
 import { TimeseriesLine } from "../src/islands/TimeseriesLine.js";
@@ -108,6 +109,10 @@ describe("island registry", () => {
     expect(await loadLazyRenderer(resolveRenderer("status.grid"))).toBe(StatusGrid);
   });
 
+  it("resolves the board.kanban renderer", async () => {
+    expect(await loadLazyRenderer(resolveRenderer("board.kanban"))).toBe(BoardKanban);
+  });
+
   it("resolves the search.box renderer", async () => {
     expect(await loadLazyRenderer(resolveRenderer("search.box"))).toBe(SearchBox);
   });
@@ -122,6 +127,7 @@ describe("island registry", () => {
     expect(islandNeedsData("table.grid")).toBe(true);
     expect(islandNeedsData("metric.kpi")).toBe(true);
     expect(islandNeedsData("gauge.rings")).toBe(true);
+    expect(islandNeedsData("board.kanban")).toBe(true);
   });
 
   it("renders the placeholder naming the custom type", () => {
