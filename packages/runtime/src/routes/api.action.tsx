@@ -15,7 +15,7 @@ async function get(request: Request): Promise<Response> {
   return json(result.body, result.status);
 }
 
-/** POST inserts one row (?app=, JSON body { action, row }) — the same write path as the MCP run_action. */
+/** POST runs an action (?app=, JSON body { action, row } for insert or { action, match, set } for update). */
 async function post(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const app = appDirFromParams(url.searchParams);

@@ -53,6 +53,18 @@ describe("islandRequirements", () => {
   it("binds content.editor to no dataset and no fields", () => {
     expect(islandRequirements({ type: "content.editor", dir: "data/x" })).toEqual({ dataset: null, fields: [] });
   });
+  it("extracts board.kanban key, column, titleField, and details", () => {
+    const r = islandRequirements({
+      type: "board.kanban",
+      dataset: "tasks",
+      key: "id",
+      column: "status",
+      titleField: "title",
+      details: ["owner", "priority"],
+    });
+    expect(r.dataset).toBe("tasks");
+    expect(r.fields.toSorted()).toEqual(["id", "owner", "priority", "status", "title"]);
+  });
   it("extracts detail fields for table.grid and timeline.feed", () => {
     const table = islandRequirements({
       type: "table.grid",
@@ -273,6 +285,54 @@ describe("compile (form.entry contract check)", () => {
     expect(failed!.missingFields).toContain("protein");
   });
 });
+
+const boardManifest = (island: Record<string, unknown>, actions: Record<string, unknown> = {}) => ({
+  version: 1,
+  title: "T",
+  datasets: { tasks: { source: "data/tasks.csv" } },
+  pages: [{ id: "p", islands: [{ type: "board.kanban", ...island }] }],
+  actions,
+});
+const TASKS = "id,title,status,owner\na,Alpha,todo,Ada\n";
+
+describe("compile (board.kanban contract check)", () => {
+  it("passes with bound columns and an update action on the same dataset", async () => {
+    const dir = project(
+      boardManifest(
+        { dataset: "tasks", key: "id", column: "status", titleField: "title", action: "move_task" },
+        { move_task: { dataset: "tasks", mode: "update" } },
+      ),
+      { "data/tasks.csv": TASKS },
+    );
+    const report = await compile(dir);
+    expect(report.ok, report.errors.join(" ")).toBe(true);
+  });
+
+  it("fails when a binding field is missing from the dataset", async () => {
+    const dir = project(
+      boardManifest({ dataset: "tasks", key: "id", column: "stage", titleField: "title" }),
+      { "data/tasks.csv": TASKS },
+    );
+    const report = await compile(dir);
+    expect(report.ok).toBe(false);
+    expect(report.errors.join(" ")).toContain("stage");
+    expect(report.errors.join(" ")).toContain("board.kanban");
+  });
+
+  it("fails when the action is not mode update", async () => {
+    const dir = project(
+      boardManifest(
+        { dataset: "tasks", key: "id", column: "status", titleField: "title", action: "log_task" },
+        { log_task: { dataset: "tasks", mode: "insert" } },
+      ),
+      { "data/tasks.csv": TASKS },
+    );
+    const report = await compile(dir);
+    expect(report.ok).toBe(false);
+    expect(report.errors.join(" ")).toContain("mode 'update'");
+  });
+});
+
 
 describe("compile (grouped page)", () => {
   const groupedManifest = {

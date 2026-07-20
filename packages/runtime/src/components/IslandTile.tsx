@@ -121,12 +121,17 @@ export function IslandTile({
     );
   }
 
-  if (config.type === "content.editor") {
+  // Full-bleed workspace surfaces: no IslandCard chrome (content.editor, board.kanban).
+  if (config.type === "content.editor" || config.type === "board.kanban") {
     return (
       <div className="oi-tile" style={tileStyle}>
-        <Suspense fallback={<TileSkeleton />}>
-          <Renderer config={config} data={undefined} />
-        </Suspense>
+        {needsData && queryResult.isLoading ? (
+          <TileSkeleton />
+        ) : (
+          <Suspense fallback={<TileSkeleton />}>
+            <Renderer config={config} data={queryResult.data} />
+          </Suspense>
+        )}
       </div>
     );
   }

@@ -974,6 +974,14 @@ export function islandRequirements(island: Record<string, unknown>): { dataset: 
       }
       break;
     }
+    case "board.kanban": {
+      add(island.key);
+      add(island.column);
+      add(island.titleField);
+      const details = island.details;
+      if (Array.isArray(details)) details.forEach(add);
+      break;
+    }
     case "status.grid":
       add(island.label);
       add(island.state);
@@ -1109,6 +1117,19 @@ export async function checkManifestContracts(
           errors.push({ kind: "island", page: page.id, index, type, field, message: `form field '${field}' is not a column of action '${actionName}' dataset '${action.dataset}'. Available: ${[...cols].join(", ")}` });
         }
         continue;
+      }
+
+      if (type === "board.kanban" && typeof config.action === "string" && config.action) {
+        const actionName = config.action;
+        const action = manifest.actions?.[actionName];
+        if (!action) {
+          errors.push({ kind: "island", page: page.id, index, type, field: "action", message: `unknown action '${actionName}' — declare it in manifest.actions` });
+        } else if (action.mode !== "update") {
+          errors.push({ kind: "island", page: page.id, index, type, field: "action", message: `action '${actionName}' must use mode 'update' (got '${action.mode}') so card moves can patch the column field` });
+        } else if (action.dataset !== config.dataset) {
+          errors.push({ kind: "island", page: page.id, index, type, field: "action", message: `action '${actionName}' targets dataset '${action.dataset}' but the board binds '${config.dataset as string}'` });
+        }
+        // fall through to binding checks on dataset columns
       }
 
       const req = islandRequirements(config);

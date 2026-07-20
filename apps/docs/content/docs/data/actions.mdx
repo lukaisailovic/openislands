@@ -144,11 +144,11 @@ talk an agent into a bad write still can't get past validation or escape `rollba
 ## Surfacing an action to humans
 
 An action isn't agent-only. Drop a [`form.entry`](/islands/content-and-layout#formentry) island on a
-page and point it at an action, and the runtime renders a form — one typed input per field, the
-action's types, enums, ranges, and defaults carried straight through — with a submit button that
-inserts a row. It runs the very same write path `runActions` does: validate, snapshot, insert, then
-the bound dataset's islands refresh live. The form is the human-facing mirror of the agent call,
-authored by reusing the action rather than re-declaring its fields.
+page and point it at an **insert** action, and the runtime renders a form — one typed input per field,
+the action's types, enums, ranges, and defaults carried straight through — with a submit button that
+inserts a row. Point a [`board.kanban`](/islands/content-and-layout#boardkanban) at an **update**
+action and dragging a card POSTs `match` + `set` the same way. Both share the write path
+`runActions` uses: validate, snapshot, write, then the bound dataset's islands refresh live.
 
 See [MCP Server](/mcp) for Code Mode and the full `oi` API, and [Connectors](/data/connectors) for
 syncing a provider's data into `source` datasets on a schedule, through this same write path.

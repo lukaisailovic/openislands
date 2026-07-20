@@ -863,6 +863,17 @@ const validIslands: Record<IslandType, Record<string, unknown>> = {
   "source.doc": { type: "source.doc", file: "doc.pdf", kind: "pdf" },
   "content.editor": { type: "content.editor", dir: "data/docs" },
   "form.entry": { type: "form.entry", action: "log_meal", fields: ["name", "kcal"], submitLabel: "Log" },
+  "board.kanban": {
+    type: "board.kanban",
+    dataset: "d",
+    key: "id",
+    column: "status",
+    titleField: "title",
+    columns: ["todo", "doing", "done"],
+    details: ["owner"],
+    action: "move_card",
+    readOnly: false,
+  },
 };
 
 const invalidIslands: Record<IslandType, Record<string, unknown>> = {
@@ -893,6 +904,7 @@ const invalidIslands: Record<IslandType, Record<string, unknown>> = {
   "source.doc": { type: "source.doc", kind: "spreadsheet" },
   "content.editor": { type: "content.editor", dir: 5 },
   "form.entry": { type: "form.entry" },
+  "board.kanban": { type: "board.kanban", dataset: "d", key: "id" },
 };
 
 describe("per-island schemas", () => {

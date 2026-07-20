@@ -11,22 +11,29 @@ afterEach(() => {
 });
 
 const MEALS_CSV = "name,kcal,logged\nOatmeal,300,2026-01-01\n";
-
-function manifestWith(actions: Record<string, unknown>) {
-  return {
-    version: 1,
-    title: "T",
-    datasets: { meals: { source: "data/meals.csv" } },
-    pages: [{ id: "p", islands: [{ type: "form.entry", action: "log_meal" }] }],
-    actions,
-  };
-}
+const TASKS_CSV = "id,title,status\na,Alpha,todo\nb,Beta,doing\n";
 
 function project(actions: Record<string, unknown>, files: Record<string, string> = { "data/meals.csv": MEALS_CSV }): string {
   const dir = mkdtempSync(join(tmpdir(), "oi-rt-action-"));
   mkdirSync(dir, { recursive: true });
   mkdirSync(join(dir, "data"), { recursive: true });
-  writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifestWith(actions)));
+  const datasets: Record<string, { source: string }> = {};
+  for (const path of Object.keys(files)) {
+    if (path.startsWith("data/")) {
+      const name = path.slice("data/".length).replace(/\.[^.]+$/, "");
+      datasets[name] = { source: path };
+    }
+  }
+  writeFileSync(
+    join(dir, "manifest.json"),
+    JSON.stringify({
+      version: 1,
+      title: "T",
+      datasets,
+      pages: [{ id: "p", islands: [{ type: "form.entry", action: Object.keys(actions)[0] ?? "x" }] }],
+      actions,
+    }),
+  );
   for (const [path, content] of Object.entries(files)) writeFileSync(join(dir, path), content);
   projects.push(dir);
   return dir;
@@ -105,5 +112,42 @@ describe("submitAction", () => {
   it("returns 400 when row is not an object", async () => {
     const dir = project(ENUM_ACTION);
     expect((await submitAction(dir, { action: "log_meal", row: [] })).status).toBe(400);
+  });
+});
+
+const UPDATE_ACTION = {
+  move_task: {
+    dataset: "tasks",
+    mode: "update",
+    fields: { status: { enum: ["todo", "doing", "done"] } },
+  },
+};
+
+describe("submitAction update", () => {
+  it("patches matching rows and rewrites the source file", async () => {
+    const dir = project(UPDATE_ACTION, { "data/tasks.csv": TASKS_CSV });
+    const result = await submitAction(dir, {
+      action: "move_task",
+      match: { id: "a" },
+      set: { status: "done" },
+    });
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({ ok: true, updated: 1 });
+    const text = readFileSync(join(dir, "data/tasks.csv"), "utf8");
+    expect(text).toContain("a,Alpha,done");
+    expect(text).toContain("b,Beta,doing");
+  });
+
+  it("returns 400 when match is missing", async () => {
+    const dir = project(UPDATE_ACTION, { "data/tasks.csv": TASKS_CSV });
+    const result = await submitAction(dir, { action: "move_task", set: { status: "done" } });
+    expect(result.status).toBe(400);
+    expect(result.body).toMatchObject({ ok: false });
+  });
+
+  it("returns 400 when set is empty", async () => {
+    const dir = project(UPDATE_ACTION, { "data/tasks.csv": TASKS_CSV });
+    const result = await submitAction(dir, { action: "move_task", match: { id: "a" }, set: {} });
+    expect(result.status).toBe(400);
   });
 });
